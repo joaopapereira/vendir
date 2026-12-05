@@ -17,6 +17,7 @@ const (
 	dirMode    = 0700
 	fileMode   = 0600
 	targetName = "target"
+	okContent  = "ok"
 )
 
 func TestSyncDoesNotWriteThroughSymlinks(t *testing.T) {
@@ -46,10 +47,20 @@ func TestSyncDoesNotWriteThroughSymlinks(t *testing.T) {
 
 func TestSyncWritesNestedPaths(t *testing.T) {
 	dst := t.TempDir()
-	s := inline.NewSync(ctlconf.DirectoryContentsInline{Paths: map[string]string{"a/b/c.txt": "ok"}}, nil)
+	s := inline.NewSync(ctlconf.DirectoryContentsInline{Paths: map[string]string{"a/b/c.txt": okContent}}, nil)
 	_, err := s.Sync(dst)
 	require.NoError(t, err)
 	bs, err := os.ReadFile(filepath.Join(dst, "a/b/c.txt"))
 	require.NoError(t, err)
-	require.Equal(t, "ok", string(bs))
+	require.Equal(t, okContent, string(bs))
+}
+
+func TestSyncCreatesMissingDestination(t *testing.T) {
+	dst := filepath.Join(t.TempDir(), "not", "yet", "there")
+	s := inline.NewSync(ctlconf.DirectoryContentsInline{Paths: map[string]string{"f.txt": okContent}}, nil)
+	_, err := s.Sync(dst)
+	require.NoError(t, err)
+	bs, err := os.ReadFile(filepath.Join(dst, "f.txt"))
+	require.NoError(t, err)
+	require.Equal(t, okContent, string(bs))
 }

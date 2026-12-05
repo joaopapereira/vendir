@@ -130,6 +130,12 @@ func ensureNoSymlinkEscape(dstPath, parentDir, newPath string) error {
 }
 
 func ensureResolvedInside(dstPath, parentDir, newPath string) error {
+	_, err := os.Lstat(dstPath)
+	if os.IsNotExist(err) {
+		// Not created yet, so it cannot contain a symlink
+		return nil
+	}
+
 	realDst, err := filepath.EvalSymlinks(dstPath)
 	if err != nil {
 		return fmt.Errorf("Resolving directory '%s': %s", dstPath, err)
